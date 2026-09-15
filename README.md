@@ -1,0 +1,216 @@
+# Autonomous Payroll & Compliance Workflow Studio
+
+A production-grade, minimal, and runnable slice of the **Autonomous Payroll & Compliance Workflow Studio** capstone project.
+
+This slice implements an offline-deterministic **LangGraph state machine** integrated with **FastAPI**, featuring deterministic Indian statutory compliance rules (ESI wage ceilings, tax regime deductions), real **Human-in-the-Loop (HITL)** interruption checkpoints, and automated correctness evaluations.
+
+---
+
+## Architecture Overview
+
+```
+                        +---------------------------------------+
+                        |  Incoming Payroll Payload (JSON)      |
+                        +-------------------+-------------------+
+                                            |
+                                            v
+                                  [ validate_statutory ]
+                                  (ESI 21k check, 80C)
+                                            |
+                                            v
+                                  [ analyze_anomalies ]
+                                  (Statutory synthesis)
+                                            |
+                         +------------------+------------------+
+                         |                                     |
+               (No anomalies detected)                 (Anomalies flagged)
+                         |                                     |
+                         v                                     v
+                       [ END ]                    [ human_approval_gate ]
+                     (Approved)                     (LangGraph Interrupt)
+                                                               |
+                                                   (Persisted in Checkpoint)
+                                                               |
+                                                   (Human Approves/Rejects)
+                                                               |
+                                                               v
+                                                            [ END ]
+```
+
+---
+
+## Quickstart & Setup
+
+This project uses Python 3.12 and `uv` for fast package management.
+
+### 1. Environment Setup
+
+```bash
+cd /home/ubuntu/autopay-capstone
+
+# Create virtual environment with Python 3.12
+uv venv --python python3.12
+
+# Install dependencies
+uv pip install -r requirements.txt
+```
+
+### 2. Run Automated Correctness Evals (Pytest)
+
+```bash
+.venv/bin/pytest -v
+```
+
+All 20 test cases run deterministically offline in < 1 second.
+
+### 3. Start the FastAPI Server
+
+```bash
+.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+---
+
+## API Usage & cURL Examples
+
+### 1. Health Check (`GET /health`)
+
+```bash
+curl -X GET http://localhost:8000/health
+```
+
+**Response:**
+```json
+{
+  "status": "healthy",
+  "service": "autopay-studio",
+  "version": "0.1.0"
+}
+```
+
+---
+
+### 2. Check Clean Payroll (`POST /check`) - Auto Approved
+
+Employee earning ₹20,000 gross with 0.75% ESI deduction (₹150.00):
+
+```bash
+curl -X POST http://localhost:8000/check \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employee_id": "EMP-101",
+    "employee_name": "Aarav Sharma",
+    "gross_pay": 20000.0,
+    "basic_pay": 10000.0,
+    "esi_eligible": true,
+    "regime": "new",
+    "investment_80c": 0.0,
+    "declared_esi_deduction": 150.0
+  }'
+```
+
+**Response:**
+```json
+{
+  "thread_id": "payroll-thread-c1d4a8f9b2",
+  "employee_id": "EMP-101",
+  "decision": "approved",
+  "status": "completed",
+  "anomalies": [],
+  "reasoning": "Payroll draft for employee EMP-101 (Gross: ₹20,000.00) satisfies all statutory compliance rules. ESI deduction, EPF, and Tax Regime rules verified. Auto-approved.",
+  "statutory_breakdown": {
+    "gross_pay": 20000.0,
+    "basic_pay": 10000.0,
+    "esi_applicable": true,
+    "computed_employee_esi": 150.0,
+    "computed_employer_esi": 650.0,
+    "esi_wage_ceiling": 21000.0,
+    "regime": "new",
+    "allowable_80c_monthly": 0.0,
+    "computed_employee_pf": 1200.0,
+    "total_statutory_deductions": 1350.0,
+    "estimated_net_pay": 18650.0
+  },
+  "requires_human_action": false
+}
+```
+
+---
+
+### 3. Check Anomalous Payroll (`POST /check`) - Pauses at Human Gate
+
+Employee earning ₹45,000 with improper ESI deduction and Section 80C claimed in New Tax Regime:
+
+```bash
+curl -X POST http://localhost:8000/check \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employee_id": "EMP-102",
+    "employee_name": "Priya Patel",
+    "gross_pay": 45000.0,
+    "basic_pay": 22500.0,
+    "esi_eligible": true,
+    "regime": "new",
+    "investment_80c": 10000.0,
+    "declared_esi_deduction": 337.50
+  }'
+```
+
+**Response:**
+```json
+{
+  "thread_id": "payroll-thread-98b7a6e123",
+  "employee_id": "EMP-102",
+  "decision": "review",
+  "status": "paused_at_human_gate",
+  "anomalies": [
+    {
+      "rule_id": "RULE-ESI-001",
+      "severity": "CRITICAL",
+      "category": "ESI_COMPLIANCE",
+      "message": "Gross wage ₹45,000.00 exceeds statutory ceiling of ₹21,000.00. Employee is statutory-exempt, but draft payslip deducts ESI ₹337.50.",
+      "expected_value": 0.0,
+      "actual_value": 337.5
+    },
+    {
+      "rule_id": "RULE-TAX-001",
+      "severity": "CRITICAL",
+      "category": "TAX_REGIME",
+      "message": "Employee selected 'New Tax Regime' (Sec 115BAC) which disallows Chapter VI-A deductions, but claimed Section 80C investment of ₹10,000.00/month.",
+      "expected_value": 0.0,
+      "actual_value": 10000.0
+    }
+  ],
+  "reasoning": "Flagged 2 compliance issue(s) (2 CRITICAL, 0 WARNING) for employee EMP-102...",
+  "requires_human_action": true
+}
+```
+
+---
+
+### 4. Human-in-the-Loop Override / Approval (`POST /review/resolve`)
+
+Resume the paused LangGraph checkpoint thread:
+
+```bash
+curl -X POST http://localhost:8000/review/resolve \
+  -H "Content-Type: application/json" \
+  -d '{
+    "thread_id": "payroll-thread-98b7a6e123",
+    "action": "approve",
+    "reviewer": "faisal_compliance_lead",
+    "reviewer_notes": "Employee verified under 6-month contribution continuity exception and declared 80C under manual IT correction."
+  }'
+```
+
+---
+
+## Deliverables Summary
+
+- **FastAPI Core**: `app/main.py`
+- **LangGraph State Graph**: `app/graph.py`
+- **Statutory Rules Engine**: `app/tools.py`
+- **Pydantic Schemas**: `app/models.py`
+- **Automated Correctness Evals**: `tests/test_eval.py`
+- **API Tests**: `tests/test_api.py`
+- **Interview Defense Guide**: `docs/INTERVIEW_GUIDE.md` (See for deep architectural explanations and 15 QA pairs)
