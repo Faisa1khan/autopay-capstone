@@ -7,7 +7,9 @@ Implements statutory computation rules under Indian Labor & Tax Laws:
 - Code on Wages / Net Pay sanity validation
 """
 
-from typing import List, Tuple, Dict, Any
+from datetime import date
+from dataclasses import dataclass
+from typing import List, Tuple, Dict, Any, Optional
 from app.models import PayrollInput, StatutoryBreakdown, AnomalyItem
 
 ESI_WAGE_CEILING = 21000.0
@@ -15,8 +17,32 @@ ESI_EMPLOYEE_RATE = 0.0075  # 0.75%
 ESI_EMPLOYER_RATE = 0.0325  # 3.25%
 ANNUAL_80C_CEILING = 150000.0
 MONTHLY_80C_CEILING = ANNUAL_80C_CEILING / 12.0  # 12,500.0 INR/mo
-EPF_WAGE_CEILING = 15000.0
 EPF_RATE = 0.12  # 12%
+
+
+# ---------------------------------------------------------------------------
+# Effective-Dated Statutory EPF Rules (2026 Cabinet Enhancement: 15k -> 25k)
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class EPFRule:
+    effective_from: date
+    ceiling: float
+    employee_rate: float
+
+
+EPF_RULES: tuple[EPFRule, ...] = (
+    EPFRule(effective_from=date(2014, 9, 1), ceiling=15000.0, employee_rate=0.12),
+    EPFRule(effective_from=date(2026, 9, 17), ceiling=25000.0, employee_rate=0.12),
+)
+
+
+def epf_rule_for(pay_date: Optional[date] = None) -> EPFRule:
+    """Pure selector: returns the latest statutory rule active on pay_date."""
+    effective_date = pay_date or date.today()
+    applicable = [r for r in EPF_RULES if r.effective_from <= effective_date]
+    if not applicable:
+        raise ValueError(f"No statutory EPF rule found effective on or before {effective_date}")
+    return max(applicable, key=lambda r: r.effective_from)
 
 
 def compute_statutory_baseline(payroll: PayrollInput) -> StatutoryBreakdown:
@@ -40,9 +66,10 @@ def compute_statutory_baseline(payroll: PayrollInput) -> StatutoryBreakdown:
     else:
         allowable_80c = min(payroll.investment_80c, MONTHLY_80C_CEILING)
 
-    # 3. EPF Computation (standard 12% on min(basic, 15000))
-    pf_wage_base = min(basic, EPF_WAGE_CEILING)
-    computed_emp_pf = round(pf_wage_base * EPF_RATE, 2)
+    # 3. EPF Computation (standard 12% on min(basic, epf_rule.ceiling))
+    epf_rule = epf_rule_for(payroll.pay_date)
+    pf_wage_base = min(basic, epf_rule.ceiling)
+    computed_emp_pf = round(pf_wage_base * epf_rule.employee_rate, 2)
 
     # 4. Total statutory and net pay
     tds = payroll.declared_tds or 0.0
@@ -197,5 +224,25 @@ def audit_statutory_and_anomalies(payroll: PayrollInput) -> Tuple[StatutoryBreak
                         actual_value=amount,
                     )
                 )
+
+    # --- Rule 8: EPF Deduction Compliance Check ---
+    if payroll.declared_pf_deduction is not None:
+        if round(payroll.declared_pf_deduction, 2) != baseline.computed_employee_pf:
+            epf_rule = epf_rule_for(payroll.pay_date)
+            diff = abs(payroll.declared_pf_deduction - baseline.computed_employee_pf)
+            anomalies.append(
+                AnomalyItem(
+                    rule_id="RULE-PF-001",
+                    severity="CRITICAL",
+                    category="PF_COMPLIANCE",
+                    message=(
+                        f"Declared EPF deduction ₹{payroll.declared_pf_deduction:,.2f} deviates from statutory "
+                        f"12% rate (expected ₹{baseline.computed_employee_pf:,.2f}, diff ₹{diff:,.2f}) "
+                        f"under statutory ceiling ₹{epf_rule.ceiling:,.2f} (effective from {epf_rule.effective_from})."
+                    ),
+                    expected_value=baseline.computed_employee_pf,
+                    actual_value=payroll.declared_pf_deduction,
+                )
+            )
 
     return baseline, anomalies

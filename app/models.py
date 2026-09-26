@@ -1,5 +1,6 @@
 """Data models for Autonomous Payroll & Compliance Studio."""
 
+from datetime import date
 from typing import List, Optional, Literal, Dict, Any
 from pydantic import BaseModel, Field
 
@@ -8,6 +9,10 @@ class PayrollInput(BaseModel):
     """Employee payroll input payload for anomaly checking."""
     employee_id: str = Field(..., description="Unique employee identifier (e.g. EMP-101)")
     employee_name: Optional[str] = Field(default="Employee", description="Employee name")
+    pay_date: Optional[date] = Field(
+        default_factory=date.today,
+        description="Pay date used to select the effective statutory compliance rule window"
+    )
     gross_pay: float = Field(..., ge=0.0, description="Gross monthly pay in INR")
     basic_pay: Optional[float] = Field(default=None, ge=0.0, description="Basic pay component in INR")
     esi_eligible: bool = Field(default=True, description="Whether employee is eligible for ESI coverage")
