@@ -2,6 +2,10 @@ import os
 from datetime import date
 from typing import TypedDict, Optional, Literal, Any, Callable
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# Load local .env
+load_dotenv()
 
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_openai import ChatOpenAI

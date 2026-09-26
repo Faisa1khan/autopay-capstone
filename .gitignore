@@ -10,3 +10,6 @@ build/
 .DS_Store
 *.db
 data/
+.env
+.env.*
+!.env.example

@@ -17,6 +17,10 @@ import os
 import sqlite3
 from typing import TypedDict, List, Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# Load local .env if present
+load_dotenv()
 
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_openai import ChatOpenAI
