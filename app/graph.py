@@ -46,19 +46,8 @@ class LLMReviewDecision(BaseModel):
 
 
 def _load_opencode_llm() -> Optional[ChatOpenAI]:
-    """Initializes OpenCode DeepSeek-Flash client if credentials exist."""
+    """Initializes OpenCode DeepSeek-Flash client from environment variables (.env)."""
     opencode_key = os.environ.get("OPENCODE_API_KEY")
-    if not opencode_key:
-        hermes_env = "/home/ubuntu/.hermes/.env"
-        if os.path.exists(hermes_env):
-            with open(hermes_env) as f:
-                for line in f:
-                    if "=" in line and not line.startswith("#"):
-                        k, v = line.strip().split("=", 1)
-                        if k == "OPENCODE_API_KEY":
-                            opencode_key = v
-                            break
-
     if not opencode_key:
         return None
 

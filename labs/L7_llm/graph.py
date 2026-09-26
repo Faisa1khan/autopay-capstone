@@ -110,19 +110,8 @@ NON-NEGOTIABLE INVARIANTS:
 
 
 def _load_opencode_deepseek_llm() -> ChatOpenAI:
-    """Initializes OpenCode DeepSeek-Flash client using OPENCODE_API_KEY."""
+    """Initializes OpenCode DeepSeek-Flash client using OPENCODE_API_KEY from .env."""
     opencode_key = os.environ.get("OPENCODE_API_KEY")
-
-    if not opencode_key:
-        hermes_env = "/home/ubuntu/.hermes/.env"
-        if os.path.exists(hermes_env):
-            with open(hermes_env) as f:
-                for line in f:
-                    if "=" in line and not line.startswith("#"):
-                        k, v = line.strip().split("=", 1)
-                        if k == "OPENCODE_API_KEY":
-                            opencode_key = v
-                            break
 
     return ChatOpenAI(
         base_url="https://opencode.ai/zen/go/v1",
