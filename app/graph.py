@@ -272,8 +272,6 @@ def build_payroll_graph(checkpointer: Optional[Any] = None):
     return workflow.compile(checkpointer=cp)
 
 
-# Shared global graph instance with persistent SQLite checkpointer
-os.makedirs("data", exist_ok=True)
-_default_db_conn = sqlite3.connect("data/payroll_checkpoints.db", check_same_thread=False)
-global_checkpointer = SqliteSaver(_default_db_conn)
-payroll_graph = build_payroll_graph(checkpointer=global_checkpointer)
+# The checkpointer is owned by the caller (app/engine.py uses AsyncSqliteSaver). This module used
+# to open a module-level `sqlite3` connection and compile a global `payroll_graph`; that made an
+# import perform a blocking DB write and forced the API onto sync routes. Removed 2026-11-14 (W2).
