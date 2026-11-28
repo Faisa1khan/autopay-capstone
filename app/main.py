@@ -25,12 +25,15 @@ from app.models import (
     PayrollInput,
     StatutoryBreakdown,
 )
+from app.routers.jobs import redis_lifespan, router as jobs_router
 
 app = FastAPI(
     title="Autonomous Payroll & Compliance Workflow Studio API",
     description="Async runnable slice of autonomous payroll anomaly detection and HITL approval studio.",
     version="0.2.0",
+    lifespan=redis_lifespan,
 )
+app.include_router(jobs_router)
 
 
 def _to_response(outcome: Outcome, *, fallback_employee: str = "Unknown") -> PayrollCheckResponse:

@@ -17,6 +17,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "langchain-openai>=0.3.0",
     "langgraph-checkpoint-sqlite>=2.0.0",
+    "arq>=0.28.0",
 ]
 
 [project.optional-dependencies]
