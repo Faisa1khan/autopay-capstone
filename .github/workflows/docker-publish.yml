@@ -2,7 +2,7 @@ name: docker-publish
 
 on:
   push:
-    branches: [feat/docker-containerise]   # this branch only - nothing publishes from main
+    branches: [main]   # publishes from the default branch, which now carries the Docker work
   workflow_dispatch:
 
 permissions:

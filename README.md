@@ -46,7 +46,7 @@ This project uses Python 3.12 and `uv` for fast package management.
 ### 1. Environment Setup
 
 ```bash
-cd /home/ubuntu/autopay-capstone
+cd autopay-capstone
 
 # Create virtual environment with Python 3.12
 uv venv --python python3.12
