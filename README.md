@@ -1,13 +1,53 @@
 # Autonomous Payroll & Compliance Workflow Studio
 
-A production-grade, minimal, and runnable slice of the **Autonomous Payroll & Compliance Workflow Studio** capstone project.
+**A personal learning capstone, not a product.** I built this to learn LangGraph, FastAPI,
+human-in-the-loop checkpoints and async job queues by rebuilding a payroll-compliance workflow from
+first principles. It is public so the work can be read, run and checked.
 
-This slice implements an offline-deterministic **LangGraph state machine** integrated with **FastAPI**, featuring deterministic Indian statutory compliance rules (ESI wage ceilings, tax regime deductions), real **Human-in-the-Loop (HITL)** interruption checkpoints, and automated correctness evaluations.
+Nothing here comes from an employer. The rules are public Indian statutory law (ESI ceiling, EPF,
+Section 80C, old and new tax regime), every payroll record is synthetic, and no customer data or
+employer code is involved. It is offered as no service and has never processed a real payroll.
 
-> **On top of this API** there is an async batch boundary: 5,000-record
-> compliance batches run in an ARQ worker behind a `202 Accepted` job contract, with progress,
-> idempotent chunk retries and cancellation. Read `docs/w3-async-jobs-guide.md` for what was built,
-> why each piece exists, and the exact commands to run it locally.
+## What it demonstrates
+
+- **A deterministic rules engine** that computes the statutory baseline before any model is involved,
+  so the LLM never decides a number: ESI eligibility and rate, EPF with the effective-dated ceiling,
+  80C limits, regime conflicts, and net-pay sanity.
+- **A real human gate.** Flagged anomalies stop the graph at a LangGraph `interrupt`; state is
+  checkpointed to SQLite, survives a process restart, and resumes only when a person approves.
+- **A contract around the model.** Structured output with a Pydantic schema and a deterministic
+  fallback, so a missing or malformed model response cannot invent a deduction.
+- **An async batch boundary.** 5,000-record compliance batches run in an ARQ worker behind a
+  `202 Accepted` job contract, with progress, idempotent chunk retries and cancellation.
+- **Evals that assert behaviour**, not just that code ran: the gate, the deduction invariance, the
+  persistence and the batch verifier.
+- **A small container**: a multi-stage image cut from 411MB to 319MB, run as a non-root user, published
+  by CI rather than built by hand.
+
+## What is real, and what is not
+
+| Real, and checkable in this repo | Not claimed |
+|---|---|
+| The rules engine, the interrupt, the checkpoint, the job API, the tests | A production payroll system, or one that has filed anything |
+| 62 passing tests, 7 skipped on a machine without Redis (the seven are the ARQ integration tests) | Coverage of every Indian statutory edge case |
+| Measured batch and latency numbers in `docs/w3-measurements.md` | A multi-tenant service, auth, or customer data |
+| A multi-arch image published to GHCR by CI | Any employer code, data, or customer information |
+
+## Repository map
+
+| Path | What it is |
+|---|---|
+| `app/` | The shipped slice: FastAPI service, LangGraph state machine, statutory tools, job router and worker |
+| `labs/L1…L9` | Hand-written learning layers, one concept per folder, each with its own test. The study record, not the product |
+| `docs/` | The W3 async/jobs guide, the measured numbers, and the interview defence guide |
+| `tests/` | The application suite. `pytest -q` from the repo root |
+| `scripts/` | Measurement helpers used to produce the numbers in `docs/` |
+
+## Start here
+
+1. `docs/w3-async-jobs-guide.md` — what the async boundary is, why each piece exists, and how to run it.
+2. `docs/INTERVIEW_GUIDE.md` — the architecture explained, with the questions it is designed to survive.
+3. `labs/README.md` — how the layers were built and what "done" meant for each.
 
 ---
 
@@ -53,20 +93,21 @@ This project uses Python 3.12 and `uv` for fast package management.
 ```bash
 cd autopay-capstone
 
-# Create virtual environment with Python 3.12
-uv venv --python python3.12
-
-# Install dependencies
-uv pip install -r requirements.txt
+# Create the environment and install from the committed lockfile
+uv sync
 ```
 
-### 2. Run Automated Correctness Evals (Pytest)
+`requirements.txt` is kept in step with `pyproject.toml` for anyone who prefers pip:
+`uv pip install -r requirements.txt`.
+
+### 2. Run the Tests
 
 ```bash
-.venv/bin/pytest -v
+.venv/bin/pytest -q
 ```
 
-All 20 test cases run deterministically offline in < 1 second.
+Deterministic and offline: **62 passed, 7 skipped** on a machine with no Redis (the seven are the ARQ
+integration tests, which need `REDIS_URL`). The correctness evals alone are `tests/test_eval.py`.
 
 ### 3. Start the FastAPI Server
 
@@ -214,8 +255,22 @@ curl -X POST http://localhost:8000/review/resolve \
 
 - **FastAPI Core**: `app/main.py`
 - **LangGraph State Graph**: `app/graph.py`
+- **Async Engine + checkpointer**: `app/engine.py`
 - **Statutory Rules Engine**: `app/tools.py`
 - **Pydantic Schemas**: `app/models.py`
-- **Automated Correctness Evals**: `tests/test_eval.py`
-- **API Tests**: `tests/test_api.py`
-- **Interview Defense Guide**: `docs/INTERVIEW_GUIDE.md` (See for deep architectural explanations and 15 QA pairs)
+- **Batch jobs**: `app/jobs/batch.py`, `app/routers/jobs.py`, `app/workers/`
+- **Tests**: `tests/` (evals in `tests/test_eval.py`, jobs in `tests/test_jobs_*.py`)
+- **Interview Defense Guide**: `docs/INTERVIEW_GUIDE.md` (deep architectural explanations and 15 QA pairs)
+- **Async/jobs guide**: `docs/w3-async-jobs-guide.md`
+
+### API surface
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness, including during a running batch |
+| POST | `/check` | Audit one payroll record; returns approved, or pauses at the human gate |
+| POST | `/review/resolve` | Resume an interrupted review with a human decision |
+| GET | `/graph/state/{thread_id}` | Inspect the paused state of a thread |
+| POST | `/api/v1/compliance/batch-verify` | Enqueue a 5,000-record batch (`202` + `job_id`) |
+| GET | `/api/v1/jobs/{job_id}/status` | Progress, counts and result for a job |
+| POST | `/api/v1/jobs/{job_id}/cancel` | Idempotent cancellation |
