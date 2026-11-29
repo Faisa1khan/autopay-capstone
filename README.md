@@ -4,6 +4,11 @@ A production-grade, minimal, and runnable slice of the **Autonomous Payroll & Co
 
 This slice implements an offline-deterministic **LangGraph state machine** integrated with **FastAPI**, featuring deterministic Indian statutory compliance rules (ESI wage ceilings, tax regime deductions), real **Human-in-the-Loop (HITL)** interruption checkpoints, and automated correctness evaluations.
 
+> **On the `feat/arq-jobs` branch** there is an async batch boundary on top of this API: 5,000-record
+> compliance batches run in an ARQ worker behind a `202 Accepted` job contract, with progress,
+> idempotent chunk retries and cancellation. Read `docs/w3-async-jobs-guide.md` for what was built,
+> why each piece exists, and the exact commands to run it locally.
+
 ---
 
 ## Architecture Overview
