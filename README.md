@@ -6,7 +6,7 @@ first principles. It is public so the work can be read, run and checked.
 
 Nothing here comes from an employer. The rules are public Indian statutory law (ESI ceiling, EPF,
 Section 80C, old and new tax regime), every payroll record is synthetic, and no customer data or
-employer code is involved. It is offered as no service and has never processed a real payroll.
+employer code is involved. It is not a service, and it has never processed a real payroll.
 
 ## What it demonstrates
 
