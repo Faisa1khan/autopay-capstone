@@ -93,8 +93,8 @@ This project uses Python 3.12 and `uv` for fast package management.
 ```bash
 cd autopay-capstone
 
-# Create the environment and install from the committed lockfile
-uv sync
+# Create the environment and install from the committed lockfile, with the dev extra
+uv sync --extra dev
 ```
 
 `requirements.txt` is kept in step with `pyproject.toml` for anyone who prefers pip:
