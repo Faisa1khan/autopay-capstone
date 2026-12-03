@@ -88,7 +88,7 @@ def test_sqlite_persistence_across_process_death():
         resumed_result = graph_b.invoke(
             Command(resume={
                 "action": "approved",
-                "reviewer": "faisal_compliance_lead",
+                "reviewer": "demo_compliance_lead",
                 "notes": "Verified transition period exception under HR policy.",
             }),
             config=config,
@@ -96,7 +96,7 @@ def test_sqlite_persistence_across_process_death():
 
         # Assert thread successfully completed
         assert resumed_result["human_decision"] == "approved"
-        assert resumed_result["reviewer"] == "faisal_compliance_lead"
+        assert resumed_result["reviewer"] == "demo_compliance_lead"
         assert "Verified transition" in resumed_result["reviewer_notes"]
         assert resumed_result["statutory_epf"] == 3000.0
 

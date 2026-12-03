@@ -113,7 +113,7 @@ def run_stream_demonstration():
     for update in graph.stream(
         Command(resume={
             "action": "approved",
-            "reviewer": "faisal_compliance_lead",
+            "reviewer": "demo_compliance_lead",
             "notes": "Verified transition waiver under HR policy amendment.",
         }),
         config=config_anomalous,

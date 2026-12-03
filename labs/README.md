@@ -22,7 +22,6 @@ labs/
   learning path are answered without notes.
 - Do not edit `app/` while working on a layer. When a lab layer is clearly better than what
   shipped, promote it in a separate, deliberate commit.
-- `docs/INTERVIEW_GUIDE.md` may only be updated once the corresponding layer exists here.
 
 ## Layers
 

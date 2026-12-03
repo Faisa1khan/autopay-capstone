@@ -46,8 +46,7 @@ employer code is involved. It is not a service, and it has never processed a rea
 ## Start here
 
 1. `docs/w3-async-jobs-guide.md` — what the async boundary is, why each piece exists, and how to run it.
-2. `docs/INTERVIEW_GUIDE.md` — the architecture explained, with the questions it is designed to survive.
-3. `labs/README.md` — how the layers were built and what "done" meant for each.
+2. `labs/README.md` — how the layers were built and what "done" meant for each.
 
 ---
 
@@ -244,7 +243,7 @@ curl -X POST http://localhost:8000/review/resolve \
   -d '{
     "thread_id": "payroll-thread-98b7a6e123",
     "action": "approve",
-    "reviewer": "faisal_compliance_lead",
+    "reviewer": "demo_compliance_lead",
     "reviewer_notes": "Employee verified under 6-month contribution continuity exception and declared 80C under manual IT correction."
   }'
 ```
@@ -260,7 +259,6 @@ curl -X POST http://localhost:8000/review/resolve \
 - **Pydantic Schemas**: `app/models.py`
 - **Batch jobs**: `app/jobs/batch.py`, `app/routers/jobs.py`, `app/workers/`
 - **Tests**: `tests/` (evals in `tests/test_eval.py`, jobs in `tests/test_jobs_*.py`)
-- **Interview Defense Guide**: `docs/INTERVIEW_GUIDE.md` (deep architectural explanations and 15 QA pairs)
 - **Async/jobs guide**: `docs/w3-async-jobs-guide.md`
 
 ### API surface

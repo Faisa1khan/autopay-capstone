@@ -38,7 +38,7 @@ def test_hitl_pause_and_resumption():
     # =========================================================================
     human_verdict = {
         "action": "approved",
-        "reviewer": "faisal_compliance_lead",
+        "reviewer": "demo_compliance_lead",
         "notes": "Verified under 6-month contribution continuity rule.",
     }
 
@@ -47,7 +47,7 @@ def test_hitl_pause_and_resumption():
 
     # 3. Graph has now finished!
     assert resumed_result["decision"] == "approved"
-    assert resumed_result["reviewer"] == "faisal_compliance_lead"
+    assert resumed_result["reviewer"] == "demo_compliance_lead"
     assert "6-month contribution continuity" in resumed_result["notes"]
 
     # 4. Check the snapshot: graph has finished at END!

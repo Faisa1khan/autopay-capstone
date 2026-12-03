@@ -240,7 +240,7 @@ def test_anomalous_payroll_pauses_at_human_gate_and_resumes():
     # Step 2: Human reviewer inspects and issues override approval
     resume_command = Command(resume={
         "action": "approve",
-        "reviewer": "faisal_compliance_lead",
+        "reviewer": "demo_compliance_lead",
         "reviewer_notes": "Employee switched regime mid-year; approved 80C adjustment per HR policy exception."
     })
     
@@ -248,7 +248,7 @@ def test_anomalous_payroll_pauses_at_human_gate_and_resumes():
     
     assert result_step2["decision"] == "approved"
     assert result_step2["status"] == "completed"
-    assert result_step2["human_review"]["reviewer"] == "faisal_compliance_lead"
+    assert result_step2["human_review"]["reviewer"] == "demo_compliance_lead"
     assert "HR policy exception" in result_step2["reasoning"]
 
 
